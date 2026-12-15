@@ -66,13 +66,39 @@ def connect_db():
     return conn
 
 
-def fetch_page_text(url: str) -> str:
-    response = requests.get(url, headers=HEADERS, timeout=30)
+
+def fetch_page_text(url):
+    import requests
+    from bs4 import BeautifulSoup
+
+    headers = {
+        "User-Agent": (
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+            "AppleWebKit/537.36 (KHTML, like Gecko) "
+            "Chrome/131.0.0.0 Safari/537.36"
+        ),
+        "Accept": (
+            "text/html,application/xhtml+xml,"
+            "application/xml;q=0.9,*/*;q=0.8"
+        ),
+        "Accept-Language": "en-US,en;q=0.9",
+    }
+
+    response = requests.get(
+        url,
+        headers=headers,
+        timeout=30
+    )
+
     response.raise_for_status()
+
     soup = BeautifulSoup(response.text, "html.parser")
+
     for tag in soup(["script", "style", "noscript"]):
         tag.decompose()
-    return " ".join(soup.get_text(" ", strip=True).split())
+
+    return soup.get_text(" ", strip=True)
+
 
 
 def send_push_to_all(title: str, body: str, target_url: str):
