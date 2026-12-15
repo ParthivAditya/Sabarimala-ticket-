@@ -1,0 +1,50 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sabarimala Ticket Alerts</title>
+<style>
+body{font-family:Arial,sans-serif;background:#f2f7f2;padding:25px}
+main{max-width:480px;margin:50px auto;background:white;padding:25px;border-radius:15px}
+h1{color:#166534}
+button{width:100%;padding:15px;background:#166534;color:white;border:0;border-radius:8px;font-size:17px}
+#status{overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h1>🛕 Sabarimala Alerts</h1>
+<p>Enable notifications on this phone. Repeat on your second phone.</p>
+<button id="subscribe">Enable Push Notifications</button>
+<p id="status">Not subscribed yet.</p>
+<a href="https://sabarimalaonline.org/">Official booking portal</a>
+</main>
+<script>
+function decodeKey(s){
+ const p="=".repeat((4-s.length%4)%4);
+ return Uint8Array.from(atob((s+p).replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+}
+document.getElementById("subscribe").onclick=async()=>{
+ const status=document.getElementById("status");
+ try{
+  if(!("serviceWorker" in navigator)||!("PushManager" in window))throw Error("Browser does not support push notifications.");
+  if(await Notification.requestPermission()!=="granted")throw Error("Allow notifications in browser settings.");
+  const reg=await navigator.serviceWorker.register("/sw.js");
+  await navigator.serviceWorker.ready;
+  const r=await fetch("/config");
+  const cfg=await r.json();
+  if(!r.ok)throw Error(cfg.detail||"Push configuration missing.");
+  let sub=await reg.pushManager.getSubscription();
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decodeKey(cfg.publicKey)});
+  const saved=await fetch("/subscribe",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(sub)});
+  const result=await saved.json();
+  if(!saved.ok)throw Error(result.detail||"Subscription failed.");
+  status.textContent="Successfully subscribed on this phone!";
+ }catch(e){status.textContent="Error: "+e.message;}
+};
+</script>
+</body>
+</html>
+```
